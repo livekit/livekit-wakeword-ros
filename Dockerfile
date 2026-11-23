@@ -24,7 +24,9 @@ FROM base AS detector
 LABEL org.opencontainers.image.source="https://github.com/livekit/livekit-wakeword-ros"
 COPY --from=build /opt/livekit/wakeword /opt/livekit/wakeword
 COPY --from=build /opt/livekit/ros/install /opt/livekit/ros/install
-COPY models/ /models/
+ARG MODEL_VERSION=2.1.3
+# The versioned file is copied under the stable name, so the symlink is not needed.
+COPY models/hey_livekit_${MODEL_VERSION}.onnx /models/hey_livekit.onnx
 COPY LICENSE NOTICE /usr/share/doc/livekit-wakeword/
 COPY entrypoint.sh /usr/local/bin/wakeword-entrypoint
 ENTRYPOINT ["/usr/local/bin/wakeword-entrypoint"]

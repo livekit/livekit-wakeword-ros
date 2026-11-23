@@ -1,0 +1,30 @@
+name: Docker
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.distro }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [jazzy, lyrical]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read the version from package.xml
+        id: version
+        run: |
+          version=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' livekit_wakeword_ros/package.xml | head -n1)
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+      # This workflow builds the image on the runner only. It never pushes.
+      - name: Build the image
+        run: |
+          docker build --target runtime \
+            --build-arg "ROS_DISTRO=${{ matrix.distro }}" \
+            -t "livekit-wakeword-ros:${{ matrix.distro }}-${{ steps.version.outputs.version }}" .
