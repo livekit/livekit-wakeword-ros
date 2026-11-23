@@ -28,3 +28,18 @@ jobs:
           docker build --target runtime \
             --build-arg "ROS_DISTRO=${{ matrix.distro }}" \
             -t "livekit-wakeword-ros:${{ matrix.distro }}-${{ steps.version.outputs.version }}" .
+      - name: Build the test image
+        run: |
+          docker build --target test \
+            --build-arg "ROS_DISTRO=${{ matrix.distro }}" \
+            -t "livekit-wakeword-ros:${{ matrix.distro }}-test" .
+      - name: Run the e2e tests with recorded audio
+        run: |
+          docker run --rm --network none -v "$PWD/test:/test:ro" \
+            "livekit-wakeword-ros:${{ matrix.distro }}-test" \
+            python -m pytest -p no:cacheprovider -q /test
+      - name: Smoke-test the runtime image
+        run: |
+          docker run --rm -i -e "WAKEWORD_ROS_DISTRO=${{ matrix.distro }}" \
+            "livekit-wakeword-ros:${{ matrix.distro }}-${{ steps.version.outputs.version }}" \
+            bash -se < test/smoke-image.sh
