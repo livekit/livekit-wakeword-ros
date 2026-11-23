@@ -2,6 +2,11 @@ name: Docker
 
 on:
   pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -11,6 +16,9 @@ jobs:
   build:
     name: Build ${{ matrix.distro }}
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
     strategy:
       fail-fast: false
       matrix:
@@ -22,7 +30,6 @@ jobs:
         run: |
           version=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' livekit_wakeword_ros/package.xml | head -n1)
           echo "version=${version}" >> "$GITHUB_OUTPUT"
-      # This workflow builds the image on the runner only. It never pushes.
       - name: Build the image
         run: |
           docker build --target runtime \
@@ -43,3 +50,17 @@ jobs:
           docker run --rm -i -e "WAKEWORD_ROS_DISTRO=${{ matrix.distro }}" \
             "livekit-wakeword-ros:${{ matrix.distro }}-${{ steps.version.outputs.version }}" \
             bash -se < test/smoke-image.sh
+      # Only a published GitHub release pushes. Pull requests and main builds never push.
+      - name: Make sure that the tag matches package.xml
+        if: github.event_name == 'release'
+        run: test "${GITHUB_REF_NAME#v}" = "${{ steps.version.outputs.version }}"
+      - name: Log in to GHCR
+        if: github.event_name == 'release'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Push the image
+        if: github.event_name == 'release'
+        run: |
+          local_tag="livekit-wakeword-ros:${{ matrix.distro }}-${{ steps.version.outputs.version }}"
+          remote_tag="ghcr.io/${GITHUB_REPOSITORY,,}:${{ matrix.distro }}-${{ steps.version.outputs.version }}"
+          docker tag "$local_tag" "$remote_tag"
+          docker push "$remote_tag"
