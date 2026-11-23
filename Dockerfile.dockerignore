@@ -1,0 +1,11 @@
+**
+!LICENSE
+!NOTICE
+!models/
+!models/*.onnx
+!install-dependencies.sh
+!requirements.txt
+!entrypoint.sh
+!livekit_wakeword_msgs/
+!livekit_wakeword_ros/
+**/__pycache__/
