@@ -6,11 +6,7 @@ if [[ -n "${WAKEWORD_ROS_DISTRO:-}" ]]; then
 fi
 
 test -f /models/hey_livekit.onnx
-target="$(readlink /models/hey_livekit.onnx)"
-[[ "$target" == hey_livekit_*.onnx ]]
-if [[ -n "${WAKEWORD_MODEL_VERSION:-}" ]]; then
-  test "$target" = "hey_livekit_${WAKEWORD_MODEL_VERSION}.onnx"
-fi
+test ! -L /models/hey_livekit.onnx
 
 ros2 pkg executables livekit_wakeword_ros | grep -Fx 'livekit_wakeword_ros wakeword_node'
 ros2 launch livekit_wakeword_ros wakeword.launch.py --show-args

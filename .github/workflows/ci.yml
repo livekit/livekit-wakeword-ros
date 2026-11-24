@@ -1,4 +1,4 @@
-name: ROS 2
+name: CI
 
 on:
   pull_request:
@@ -40,15 +40,22 @@ jobs:
           ref: main
           path: .upstream
           persist-credentials: false
+      - name: Verify Tag
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' livekit_wakeword_ros/package.xml | head -n1)
+          tag="${GITHUB_REF_NAME#v}"
+          # Drop the "v" prefix and any pre-release suffix, so v0.1.0-rc0 matches 0.1.0.
+          test "${tag%%-*}" = "$version"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      - name: Build images and the upstream main wheel
+      - name: Build Images
         run: |
           options=(--build-arg "ROS_DISTRO=$WAKEWORD_ROS_DISTRO"
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY")
           docker build "${options[@]}" --provenance=false -t wakeword-ros:runtime .
           docker build "${options[@]}" --target test -t wakeword-ros:test .
           uv build --wheel --out-dir "$RUNNER_TEMP/wheel" .upstream
-      - name: Test the published Python pin and the upstream main wheel
+      - name: Test Python Pin and Upstream Wheel
         run: |
           options=(--rm --network none -v "$PWD/test:/test:ro")
           docker run "${options[@]}" wakeword-ros:test python -m pytest -p no:cacheprovider -q /test
@@ -56,11 +63,11 @@ jobs:
             uv pip install --offline --reinstall --no-deps /wheel/*.whl
             python -m pytest -p no:cacheprovider -q /test
           '
-      - name: Smoke-test the detector image
+      - name: Smoke-test Detector Image
         run: |
           docker run --rm -i -e WAKEWORD_ROS_DISTRO wakeword-ros:runtime \
             bash -se < test/smoke-image.sh
-      - name: Archive the tested image for release
+      - name: Archive Tested Image
         if: github.event_name == 'push' && github.ref_type == 'tag'
         run: docker save wakeword-ros:runtime | gzip -1 > "$RUNNER_TEMP/image.tar.gz"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -90,7 +97,7 @@ jobs:
         with:
           pattern: ros-image-${{ matrix.distro }}-*
           path: images
-      - name: Push architecture images and the release manifest
+      - name: Push Image
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -105,7 +112,7 @@ jobs:
           docker buildx imagetools create -t "$release" "$release-amd64" "$release-arm64"
 
   smoke-published:
-    name: Smoke-test published ${{ matrix.distro }} (${{ matrix.platform.arch }})
+    name: Smoke-test Image ${{ matrix.distro }} (${{ matrix.platform.arch }})
     needs: publish
     strategy:
       fail-fast: false
@@ -120,7 +127,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Pull and smoke-test the published image
+      - name: Pull and Smoke-test Image
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
