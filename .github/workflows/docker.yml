@@ -12,14 +12,19 @@ permissions:
 
 jobs:
   build:
-    name: Build ${{ matrix.distro }}
-    runs-on: ubuntu-24.04
+    name: Build ${{ matrix.distro }} (${{ matrix.platform.arch }})
+    runs-on: ${{ matrix.platform.runner }}
     permissions:
       contents: read
     strategy:
       fail-fast: false
       matrix:
         distro: [jazzy, lyrical]
+        platform:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Read the version from package.xml
