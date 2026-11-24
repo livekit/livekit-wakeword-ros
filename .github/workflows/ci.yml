@@ -40,6 +40,13 @@ jobs:
           ref: main
           path: .upstream
           persist-credentials: false
+      - name: Make sure that the tag matches package.xml
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' livekit_wakeword_ros/package.xml | head -n1)
+          tag="${GITHUB_REF_NAME#v}"
+          # Drop the "v" prefix and any pre-release suffix, so v0.1.0-rc0 matches 0.1.0.
+          test "${tag%%-*}" = "$version"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - name: Build images and the upstream main wheel
         run: |
