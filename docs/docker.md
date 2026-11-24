@@ -18,8 +18,8 @@ and say "Hey LiveKit" to trigger a detection. For reference, we test against `te
 To use a different model, mount it and pass its path to the launch command.
 ```bash
 docker run --rm -it --network host --device /dev/snd \
-  --name wakeword livekit/ros-wakeword:jazzy \
-  -v "$PWD/your_model.onnx:/models/your_model.onnx:ro" wakeword-ros \
+  --name wakeword -v "$PWD/your_model.onnx:/models/your_model.onnx:ro" \
+  livekit/ros-wakeword:jazzy \
   ros2 launch livekit_wakeword_ros wakeword.launch.py \
   model_path:=/models/your_model.onnx namespace:=robot
 ```
