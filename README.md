@@ -82,5 +82,4 @@ into the microphone. Stop the launch with Ctrl+C.
 - [Run in Docker](docs/docker.md)
 - [Test on macOS with built in microphone](docs/macos-microphone-test.md)
 - [Test with recorded audio on macOS or Linux](docs/recorded-audio-test.md)
-- [CI and releases](docs/ci-and-releases.md)
 - [Train a wake word](https://github.com/livekit/livekit-wakeword#train-a-wake-word)
