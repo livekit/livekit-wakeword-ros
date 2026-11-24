@@ -43,7 +43,9 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument(
-                "model_path", description="Absolute path to a LiveKit ONNX model."
+                "model_path",
+                default_value="/models/hey_livekit.onnx",
+                description="Absolute path to a LiveKit ONNX model.",
             ),
             DeclareLaunchArgument("namespace", default_value=""),
             OpaqueFunction(function=_launch_setup),
