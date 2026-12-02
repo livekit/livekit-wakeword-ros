@@ -1,6 +1,7 @@
 ARG ROS_DISTRO=jazzy
 FROM ros:${ROS_DISTRO}-ros-base AS base
-RUN apt-get update && apt-get install -y --no-install-recommends libportaudio2 \
+RUN apt-get update && apt-get install -y --no-install-recommends libopus0 libportaudio2 \
+    "ros-${ROS_DISTRO}-foxglove-msgs" \
     && rm -rf /var/lib/apt/lists/*
 
 FROM base AS build

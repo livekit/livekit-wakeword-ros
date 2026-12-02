@@ -10,7 +10,8 @@ docker run --rm --network none -v "$PWD/test:/test:ro" wakeword-ros:test \
   python -m pytest -p no:cacheprovider -q /test
 ```
 
-Expect four passing tests. The tests use the bundled model and cover invalid model paths,
-negative and positive audio, and clean shutdown. Docker Desktop defaults to `linux/arm64` on
+Expect seven passing tests. The tests use the bundled model and cover invalid model paths,
+negative and positive audio from the microphone and from `RawAudio` and `CompressedAudio`
+topics, a topic with an unsupported type, and clean shutdown. Docker Desktop defaults to `linux/arm64` on
 Apple silicon and `linux/amd64` on Intel Macs. To test `amd64` on Apple silicon, add
 `--platform linux/amd64` to the build and run commands.
