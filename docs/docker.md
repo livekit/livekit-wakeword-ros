@@ -1,6 +1,6 @@
 # Run in Docker
 
-Releases produce images `livekit/ros-wakeword:$ROS_DISTRO-<semver>`.
+Releases produce images `livekit/wakeword-ros:$ROS_DISTRO-v<semver>` on Docker Hub.
 
 ## Run
 
@@ -9,7 +9,7 @@ By default the image runs the "Hey LiveKit" model.
 Simply docker run the latest Jazzy release on a machine with a microphone, passing in the device:
 ```bash
 docker run --rm -it --network host --device /dev/snd \
-  --name wakeword livekit/ros-wakeword:jazzy \
+  --name wakeword livekit/wakeword-ros:jazzy-v<semver> \
   ros2 launch livekit_wakeword_ros wakeword.launch.py
 ```
 and say "Hey LiveKit" to trigger a detection. For reference, we test against `test/fixtures/positive.wav`.
@@ -19,7 +19,7 @@ To use a different model, mount it and pass its path to the launch command.
 ```bash
 docker run --rm -it --network host --device /dev/snd \
   --name wakeword -v "$PWD/your_model.onnx:/models/your_model.onnx:ro" \
-  livekit/ros-wakeword:jazzy \
+  livekit/wakeword-ros:jazzy-v<semver> \
   ros2 launch livekit_wakeword_ros wakeword.launch.py \
   model_path:=/models/your_model.onnx namespace:=robot
 ```
@@ -47,8 +47,10 @@ loads it through `/models/hey_livekit.onnx` so detections keep the model name `h
 The `Docker` GitHub Actions workflow builds `livekit-wakeword-ros:<ros_distro>-<version>` for
 `jazzy` and `lyrical`. The `<version>` value comes from `livekit_wakeword_ros/package.xml`, for
 example `livekit-wakeword-ros:jazzy-0.1.0`. A Docker tag has only one colon, so a hyphen
-separates the distro and the version. The workflow builds the image on the runner and does not
-push it to a registry.
+separates the distro and the version. On a `v*` tag push, the `CI` workflow publishes the image as
+`livekit/wakeword-ros:<ros_distro>-<tag>` on Docker Hub, for example
+`livekit/wakeword-ros:jazzy-v0.1.0`. While consumers migrate it also publishes the same tag to
+`ghcr.io/livekit/livekit-wakeword-ros`.
 
 To build the same tag on your machine, run these commands from the root of the checkout.
 

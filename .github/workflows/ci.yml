@@ -90,6 +90,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       packages: write
+      # Lets the job log in to Docker Hub through the livekit-wakeword-ros OIDC connection.
+      id-token: write
     env:
       WAKEWORD_ROS_DISTRO: ${{ matrix.distro }}
     steps:
@@ -97,19 +99,33 @@ jobs:
         with:
           pattern: ros-image-${{ matrix.distro }}-*
           path: images
+      # The connection only allows pushes from v* tags, which is when this job runs.
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: 2c1fcf02-0ded-4165-9a38-e74716e1f9af
+        with:
+          username: livekit
+      # Pushes to Docker Hub and, while consumers migrate, to GHCR as before.
       - name: Push Image
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          release="ghcr.io/${GITHUB_REPOSITORY,,}:$WAKEWORD_ROS_DISTRO-$GITHUB_REF_NAME"
+          tag="$WAKEWORD_ROS_DISTRO-$GITHUB_REF_NAME"
+          releases=("docker.io/livekit/wakeword-ros:$tag" "ghcr.io/${GITHUB_REPOSITORY,,}:$tag")
           for arch in amd64 arm64; do
             docker load -i "images/ros-image-$WAKEWORD_ROS_DISTRO-$arch/image.tar.gz"
-            docker tag wakeword-ros:runtime "$release-$arch"
-            docker push "$release-$arch"
-            docker image rm wakeword-ros:runtime "$release-$arch"
+            for release in "${releases[@]}"; do
+              docker tag wakeword-ros:runtime "$release-$arch"
+              docker push "$release-$arch"
+              docker image rm "$release-$arch"
+            done
+            docker image rm wakeword-ros:runtime
           done
-          docker buildx imagetools create -t "$release" "$release-amd64" "$release-arm64"
+          for release in "${releases[@]}"; do
+            docker buildx imagetools create -t "$release" "$release-amd64" "$release-arm64"
+          done
 
   smoke-published:
     name: Smoke-test Image ${{ matrix.distro }} (${{ matrix.platform.arch }})
@@ -120,18 +136,22 @@ jobs:
     runs-on: ${{ matrix.platform.runner }}
     permissions:
       contents: read
-      packages: read
+      id-token: write
     env:
       WAKEWORD_ROS_DISTRO: ${{ matrix.distro }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Pull and Smoke-test Image
+      # Smoke-tests the Docker Hub copy, the registry consumers are moving to.
+      - name: Log in to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKERHUB_OIDC_CONNECTIONID: 2c1fcf02-0ded-4165-9a38-e74716e1f9af
+        with:
+          username: livekit
+      - name: Pull and Smoke-test Image
         run: |
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          release="ghcr.io/${GITHUB_REPOSITORY,,}:$WAKEWORD_ROS_DISTRO-$GITHUB_REF_NAME"
+          release="docker.io/livekit/wakeword-ros:$WAKEWORD_ROS_DISTRO-$GITHUB_REF_NAME"
           docker run --pull always --rm -i -e WAKEWORD_ROS_DISTRO "$release" \
             bash -se < test/smoke-image.sh
