@@ -34,7 +34,14 @@ def _launch_setup(context):
             executable="wakeword_node",
             namespace=LaunchConfiguration("namespace"),
             output="screen",
-            parameters=[{"model_path": ParameterValue(str(model_path), value_type=str)}],
+            parameters=[
+                {
+                    "model_path": ParameterValue(str(model_path), value_type=str),
+                    "audio_topic": ParameterValue(
+                        LaunchConfiguration("audio_topic"), value_type=str
+                    ),
+                }
+            ],
         )
     ]
 
@@ -48,6 +55,11 @@ def generate_launch_description():
                 description="Absolute path to a LiveKit ONNX model.",
             ),
             DeclareLaunchArgument("namespace", default_value=""),
+            DeclareLaunchArgument(
+                "audio_topic",
+                default_value="",
+                description="foxglove_msgs audio topic to listen to. Empty uses the microphone.",
+            ),
             OpaqueFunction(function=_launch_setup),
         ]
     )

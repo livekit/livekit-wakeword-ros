@@ -6,7 +6,10 @@ reliable, volatile delivery with a queue depth of 10. Each message contains a RO
 the model name, and a confidence score. Use `namespace:=robot` to publish on
 `/robot/wakeword/detected`.
 
-Detection requires a microphone and a [standard ONNX model](https://github.com/livekit/livekit-wakeword#models).
+The detector can also listen to a ROS 2 audio topic in place of the microphone. See
+[Listen to an audio topic](#listen-to-an-audio-topic).
+
+Detection requires a microphone or an audio topic, and a [standard ONNX model](https://github.com/livekit/livekit-wakeword#models).
 It runs without a GPU, ROS Portal, or LiveKit credentials.
 
 ## Supported ROS 2 Distros
@@ -30,8 +33,11 @@ Then install the system packages.
 
 ```bash
 ROS_DISTRO=jazzy  # Use lyrical on Ubuntu 26.04.
-sudo apt-get install build-essential portaudio19-dev python3-colcon-common-extensions \
-  python3-dev python3-venv "ros-${ROS_DISTRO}-ros-base" "ros-${ROS_DISTRO}-rosidl-default-generators"
+sudo apt-get install build-essential libopus0 portaudio19-dev python3-colcon-common-extensions \
+  python3-dev python3-venv "ros-${ROS_DISTRO}-foxglove-msgs" "ros-${ROS_DISTRO}-ros-base" \
+  "ros-${ROS_DISTRO}-rosidl-default-generators"
+
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 ### Clone
@@ -76,6 +82,28 @@ ros2 launch livekit_wakeword_ros wakeword.launch.py \
 
 In a second sourced shell, run `ros2 topic echo /robot/wakeword/detected` and say “hey livekit”
 into the microphone. Stop the launch with Ctrl+C.
+
+### Listen to an audio topic
+
+Set `audio_topic` to read audio from a topic in place of the microphone. A relative name
+resolves in the node namespace. The node waits for a publisher on the topic and reads the
+message type from the ROS graph. The node supports these types:
+
+| Message | Supported `format` |
+| --- | --- |
+| `foxglove_msgs/msg/RawAudio` | `pcm-s16`, any sample rate, any channel count |
+| `foxglove_msgs/msg/CompressedAudio` | `opus`, mono or stereo |
+
+```bash
+ros2 launch livekit_wakeword_ros wakeword.launch.py \
+  model_path:="$PWD/src/livekit-wakeword-ros/models/hey_livekit.onnx" namespace:=robot \
+  audio_topic:=/audio/microphone
+```
+
+The node subscribes with the sensor data QoS (best effort, depth 5). It mixes multichannel
+audio to mono. If the sample rate changes, the node reloads the model at the new rate. The node
+drops messages with an unsupported `format` and logs a warning. If the topic has a different
+type or more than one type, the node stops with an error.
 
 ## More documentation
 

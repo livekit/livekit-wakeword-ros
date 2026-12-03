@@ -12,6 +12,8 @@
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>livekit_wakeword_msgs</exec_depend>
+  <exec_depend>foxglove_msgs</exec_depend>
+  <exec_depend>libopus-dev</exec_depend>
 
   <export>
     <build_type>ament_python</build_type>
