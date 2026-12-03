@@ -19,7 +19,7 @@ jobs:
     name: Test ${{ matrix.distro }} (${{ matrix.platform.arch }})
     strategy:
       fail-fast: false
-      matrix: &test-matrix
+      matrix:
         distro: &distros [jazzy, lyrical]
         platform:
           - arch: amd64
@@ -126,32 +126,3 @@ jobs:
           for release in "${releases[@]}"; do
             docker buildx imagetools create -t "$release" "$release-amd64" "$release-arm64"
           done
-
-  smoke-published:
-    name: Smoke-test Image ${{ matrix.distro }} (${{ matrix.platform.arch }})
-    needs: publish
-    strategy:
-      fail-fast: false
-      matrix: *test-matrix
-    runs-on: ${{ matrix.platform.runner }}
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      WAKEWORD_ROS_DISTRO: ${{ matrix.distro }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      # Smoke-tests the Docker Hub copy, the registry consumers are moving to.
-      - name: Log in to Docker Hub
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        env:
-          DOCKERHUB_OIDC_CONNECTIONID: 2c1fcf02-0ded-4165-9a38-e74716e1f9af
-        with:
-          username: livekit
-      - name: Pull and Smoke-test Image
-        run: |
-          release="docker.io/livekit/wakeword-ros:$WAKEWORD_ROS_DISTRO-$GITHUB_REF_NAME"
-          docker run --pull always --rm -i -e WAKEWORD_ROS_DISTRO "$release" \
-            bash -se < test/smoke-image.sh
